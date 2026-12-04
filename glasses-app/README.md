@@ -13,6 +13,10 @@ npm run simulate
 
 `VITE_SIM_TEXT_MODE=1` adds a companion-WebView text box and exposes `window.__niarAsk(text)` for automation. Both paths exercise the same backend and lens rendering code.
 
+## Lens text limits
+
+The backend accepts at most `MAX_PROMPT_CHARS` input characters (default `200`) and clamps replies to `160` Unicode code points with a trailing `…`. The glasses client collapses reply whitespace, limits replies to `200` code points (`197` characters plus `...` when truncated), and applies a final `220`-code-point cap to rendered status or error text. These limits count Unicode code points so emoji and other surrogate pairs are not split.
+
 ## Real hardware
 
 ```bash

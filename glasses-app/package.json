@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "tsc --noEmit",
+    "test": "tsc --noEmit && npm run test:unit",
+    "test:unit": "tsc src/lens-text.ts --target ES2022 --module ESNext --outDir node_modules/.cache/lens-text-tests && node --test tests/lens-text.test.mjs",
     "preview": "vite preview",
     "pack": "evenhub pack",
     "simulate": "evenhub-simulator http://localhost:5173"
