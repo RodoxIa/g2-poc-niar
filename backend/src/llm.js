@@ -72,7 +72,10 @@ const PROVIDERS = { gemini, openai, anthropic };
 // Trim hard so the lens never overflows even if the model rambles.
 export function clampForLens(text, max = 160) {
   const t = (text || '').replace(/\s+/g, ' ').trim();
-  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+  const points = Array.from(t);
+  return points.length > max
+    ? points.slice(0, max - 1).join('').trimEnd() + '…'
+    : t;
 }
 
 export async function askLLM(userMessage, { extraSystem } = {}) {

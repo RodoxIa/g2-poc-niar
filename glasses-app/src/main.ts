@@ -19,6 +19,7 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import { askAgent, transcribePcm } from './agent/agent'
 import { mountUi, setStatus, setTranscript, onSimText } from './ui'
+import { capLensText, shapeReply, truncateCodePoints } from './lens-text'
 
 const SIM_TEXT_MODE = (import.meta.env.VITE_SIM_TEXT_MODE as string) === '1'
 
@@ -65,7 +66,7 @@ let lastRender = ''
 let pending: string = LENS.ready
 let timer: number | null = null
 function renderLens(text: string) {
-  pending = text.slice(0, 220) // ~fits 576x288 at default font
+  pending = capLensText(text) // ~fits 576x288 at default font
   if (timer !== null) return
   timer = window.setTimeout(async () => {
     timer = null
@@ -84,13 +85,13 @@ async function handleUtterance(text: string) {
   if (!clean || busy) return
   busy = true
   setTranscript(clean, '')
-  setStatus('listening', `Asking: ${clean.slice(0, 40)}`)
+  setStatus('listening', `Asking: ${truncateCodePoints(clean, 40)}`)
   renderLens(LENS.thinking)
   try {
     const { reply } = await askAgent(clean)
     setStatus('listening', 'Ready')
     setTranscript(clean, '')
-    renderLens(shapeReply(reply))
+    renderLens(shapeReply(reply, LENS.noReply))
   } catch (err) {
     const msg = (err as Error)?.message ?? String(err)
     // Friendly, short lens text per failure class; full detail stays in the console.
@@ -100,13 +101,6 @@ async function handleUtterance(text: string) {
   } finally {
     busy = false
   }
-}
-
-// Keep lens text short and clean: collapse whitespace, drop empties, cap length.
-function shapeReply(reply: string): string {
-  const r = (reply || '').replace(/\s+/g, ' ').trim()
-  if (!r) return LENS.noReply
-  return r.length > 200 ? r.slice(0, 197).trimEnd() + '...' : r
 }
 
 // ── Path 1: real glasses mic ────────────────────────────────────────────────
