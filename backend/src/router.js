@@ -52,6 +52,12 @@ const COMMANDS = [
   },
 ];
 
+export function classifyCommand(text) {
+  const clean = (text || '').trim();
+  if (!clean) return 'empty';
+  return COMMANDS.find((command) => command.match(clean))?.name || 'ask';
+}
+
 export async function route(text) {
   const clean = (text || '').trim();
   if (!clean) return { command: 'empty', reply: "Didn't catch that. Try again." };

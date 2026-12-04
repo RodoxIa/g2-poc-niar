@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible problem in the G2 app or bridge
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [Even Hub app, Backend bridge, Simulator, Documentation]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include the expected behavior and minimal reproduction steps.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: G2 firmware, Even app, SDK, browser/OS, and Node versions.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Remove credentials, prompts, transcripts, and personal data.

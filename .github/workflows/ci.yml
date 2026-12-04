@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            glasses-app/package-lock.json
+      - name: Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+          npm audit --omit=dev
+      - name: Even Hub app
+        working-directory: glasses-app
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm audit

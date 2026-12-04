@@ -1,6 +1,6 @@
 # Even Hub Submission Kit - NIAR Assistant
 
-Prepared: 2026-06-17
+Updated: 2026-12-04
 
 ## Files
 
@@ -15,7 +15,7 @@ App name: NIAR Assistant
 
 Package ID: `ai.futurize.niar.g2`
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 Category: Productivity / AI Assistant
 
@@ -53,7 +53,21 @@ Recommended privacy URL:
 
 ## Review Notes
 
-The package has been built with the Even Hub SDK and validated in the simulator. Real-device polishing depends on access to Even G2 hardware or developer units.
+The package is built with Even Hub SDK 0.0.16, passes TypeScript validation, and has been validated in the official simulator. Real-device validation still depends on access to Even G2 hardware or a community tester.
 
 The public demo page includes a short vertical video showing the lens flow and a live web demo of the assistant response pattern.
 
+## Current CLI submission flow
+
+The current Even Hub CLI supports authenticated creation and upload:
+
+```bash
+cd glasses-app
+npm ci
+npm run build
+npx evenhub pack app.json dist -o niar-assistant.ehpk --sdk-ver 0.0.16
+npx evenhub login
+npx evenhub create niar-assistant.ehpk --name "NIAR Assistant" --tagline "Voice questions, concise answers on your G2 lens"
+```
+
+For later builds, use `npx evenhub upload niar-assistant.ehpk -m "<changelog>"`. Login and final submission must be completed by the Even Hub account owner.

@@ -70,7 +70,7 @@ async function anthropic({ apiKey, model, userMessage, extraSystem }) {
 const PROVIDERS = { gemini, openai, anthropic };
 
 // Trim hard so the lens never overflows even if the model rambles.
-function clampForLens(text, max = 160) {
+export function clampForLens(text, max = 160) {
   const t = (text || '').replace(/\s+/g, ' ').trim();
   return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
 }

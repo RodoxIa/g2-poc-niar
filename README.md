@@ -1,94 +1,131 @@
-# NIAR Assistant — POC para Even Realities G2
+# NIAR Assistant for Even Realities G2
 
-POC: falar um comando nos óculos G2 → ASR vira texto → backend NIAR responde curto → aparece na lente.
+An open-source, provider-neutral voice assistant for the Even Realities G2. Speak through the glasses, transcribe the audio, ask an LLM, and render a short answer on the 576×288 lens.
 
-## Estrutura
-- `backend/` — `g2-agent-bridge` (Express, porta 3050). `POST /ask {text} -> {reply, command}`.
-  Roteador de comandos extensível: `ask` (Q&A livre via Gemini free tier) funcionando;
-  `agenda`, `leads`, `email`, `whatsapp` são stubs prontos pra ligar.
-  `POST /stt` (PCM bruto) repassa pro Whisper no your Whisper host.
-- `glasses-app/` — app Even Hub (template `asr` adaptado). Vite + TS + `@evenrealities/even_hub_sdk`.
-  - Real glasses: mic PCM → `/stt` (Whisper) → `/ask` → render na lente.
-  - Simulador/dev: `VITE_SIM_TEXT_MODE=1` mostra caixa de texto que dispara o mesmo fluxo (VPS não tem mic).
-  - Hook headless: `window.__niarAsk("texto")`.
+The project is a working reference implementation for developers building voice-in/lens-out experiences on Even Hub. It runs in the official simulator without glasses and can be packaged as an `.ehpk` for real hardware.
 
-## Rodar o backend
-    cd backend && npm install && npm start   # usa backend/.env (Gemini free tier)
+## What works
 
-## Rodar o app (dev)
-    cd glasses-app && npm install && npm run dev   # http://localhost:5173
+- G2 microphone PCM capture and silence-based utterance detection.
+- Self-hosted Whisper-compatible speech-to-text bridge.
+- Gemini, OpenAI, or Anthropic as interchangeable LLM providers.
+- Short, language-aware answers shaped for the G2 display.
+- Official Even Hub simulator workflow and headless automation hook.
+- Input validation, request limits, privacy-preserving logs, tests, and CI.
 
-## Empacotar pro G2
-    cd glasses-app && npm run build
-    node node_modules/@evenrealities/evenhub-cli/main.js pack app.json dist -o niar-assistant.ehpk
+Hardware validation and Even Hub store review are still pending. See the [roadmap](#roadmap).
 
-## Sideload no G2 físico (companion app)
-    cd glasses-app && npm run dev
-    node node_modules/@evenrealities/evenhub-cli/main.js qr --url http://<YOUR_DEV_HOST_IP>:5173
-    # escanear o QR no app Even Hub do celular pareado com o G2
+## Architecture
 
-## Hardware G2 (referência)
-- Tela: 576x288, 4-bit greyscale (verde). **Sem alto-falante → sem TTS no device.** Saída = texto.
-- Mic: PCM s16le 16kHz mono. Input: touchpad + anel R1. Double-tap = sair.
+```text
+G2 microphone (PCM 16 kHz mono)
+        │
+        ▼
+Even Hub app ──POST /stt──▶ Whisper-compatible STT
+        │                         │
+        │ transcript              │
+        └────POST /ask─────────────┘
+                  │
+                  ▼
+       command router + LLM provider
+                  │
+                  ▼
+       concise text on the G2 lens
+```
 
-## Pendências / próximos passos
-- Render LVGL: validar no simulador GUI (precisa GTK/WebKit+display; bloqueado por sudo na VPS)
-  or directly on your Even G2 glasses.
-- Ligar comandos reais: agenda (Google OAuth), leads (CRM Postgres), email (Gmail), WhatsApp (Evolution/WABA).
-- Subir Whisper service no your Whisper host em :9100 pro caminho de voz real (faster_whisper já instalado lá).
-- Caddy: expor o bridge em g2.futurizeia.com (whitelist já no app.json).
+The repository has two independently runnable components:
 
-## Simulador GUI na VPS (DESTRAVADO) + vídeo demo
-O simulador (`@evenrealities/sim-linux-x64`, app Tauri/WebKitGTK) roda headless na
-VPS sob Xvfb. Deps de sistema instaladas via apt (grátis):
+- `glasses-app/`: Vite + TypeScript app using `@evenrealities/even_hub_sdk`.
+- `backend/`: small Express bridge for STT, command routing, and LLM calls.
 
-    sudo apt-get install -y libgtk-3-0 libwebkit2gtk-4.1-0 libsoup-3.0-0 \
-      libjavascriptcoregtk-4.1-0 xvfb dbus-x11 xdotool   # ffmpeg já existia
+## Quick start
 
-Rodar:
+Requirements: Node.js 20+ and a Gemini, OpenAI, or Anthropic API key. The glasses app can be tested without physical hardware.
 
-    Xvfb :99 -screen 0 1280x900x24 -ac &
-    cd glasses-app && npm run dev &                       # Vite :5173
-    cd backend && npm start &                             # bridge :3050
-    export DISPLAY=:99 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
-      WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11
-    dbus-launch node_modules/@evenrealities/sim-linux-x64/bin/evenhub-simulator \
-      http://localhost:5173 --automation-port 9898
+```bash
+git clone https://github.com/RodoxIa/g2-poc-niar.git
+cd g2-poc-niar
 
-Automation API (v0.7+): `GET /api/screenshot/glasses` devolve a lente RGBA 576x288
-(texto = alpha 255, fundo = alpha 0), `GET /api/console`, `POST /api/input`.
-Comandos disparados digitando na webview companion via `xdotool`.
+cd backend
+cp .env.example .env
+npm ci
+npm test
+npm start
+```
 
-CORS: o bridge ganhou headers `Access-Control-Allow-*` (server.js). Sem isso o
-WebKitGTK barra o fetch no preflight ("Load failed") antes de ler o body.
+In a second terminal:
 
-Vídeo demo gerado: compositor `/tmp/g2_compose.py` monta um MP4 vertical 1080x1920
-(branding + lente do G2 estilizada) a partir das capturas reais da lente.
-Saída: `output/g2_demo.mp4` (18.4s, 3 comandos).
+```bash
+cd glasses-app
+cp .env.example .env.local
+npm ci
+VITE_SIM_TEXT_MODE=1 npm run dev
+```
 
-## Publicar na loja Even Hub (estado 2026-06-16)
-App publicável pronto. Build limpo + pacote gerado:
+Open the Vite URL and use the simulator text field, or launch the official simulator:
 
-    cd glasses-app && npm run build          # usa .env.production (endpoint público, mic real)
-    node node_modules/@evenrealities/evenhub-cli/main.js pack app.json dist -o niar-assistant.ehpk
+```bash
+npm run simulate
+```
 
-Pacote: `glasses-app/niar-assistant.ehpk` (~32 KB, header `EHPK`).
-- Build production aponta pro endpoint público `https://eveng2.futurizeia.com` (whitelisted no app.json).
-- `.env.development.local` (SIM panel) só carrega em `npm run dev`; o build de loja nunca leva o painel de simulador.
-- O bridge responde no MESMO idioma da pergunta (review da loja é em inglês).
+## Configuration
 
-A CLI oficial (v0.1.13) NÃO publica — só `login`, `init`, `pack`, `qr`. Upload é MANUAL no
-Portal web `https://hub.evenrealities.com`:
-1. Logar no Portal com a conta do app Even (mesma do mobile). Conta dev = candidatura ao
-   (interactive step: the human operator does this manually).
-2. Criar app no Portal, subir `niar-assistant.ehpk`, anexar ícone MONOCROMÁTICO/greyscale,
-   screenshots reais da lente, descrição e URL de política de privacidade (cobrir mic + network).
-   (interactive step: the human operator does this manually).
-3. Review manual da Even (sem prazo oficial publicado).
-Sem taxa de developer documentada (não existe Apple-style US$99). Se o Portal pedir
-   If any paid step appears during signup/submit: STOP and confirm with the human operator first.
+Backend variables:
 
-## Custo
-Zero. SDK/CLI/simulador são npm público grátis. LLM usa Gemini free tier.
-Deps GTK/WebKit/Xvfb/ffmpeg/xdotool via apt (grátis). Publicar na loja Even Hub
-(review) não foi feito.
+| Variable | Purpose | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `gemini`, `openai`, or `anthropic` | `gemini` |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Key for the selected provider | required |
+| `WHISPER_URL` | HTTP endpoint accepting raw PCM and returning `{ "text": "..." }` | STT disabled |
+| `MAX_PROMPT_CHARS` | Maximum prompt length | `200` |
+| `RATE_LIMIT_PER_MIN` | Requests per minute per IP | `20` |
+| `TRUST_PROXY_HOPS` | Trusted reverse-proxy hops | `1` |
+| `CORS_ORIGIN` | Allowed web origin | `*` |
+
+Glasses app variables:
+
+| Variable | Purpose |
+|---|---|
+| `VITE_AGENT_URL` | Public URL of the backend bridge |
+| `VITE_SIM_TEXT_MODE=1` | Enables text input when no microphone is available |
+
+Never put provider keys in `VITE_*` variables: those are bundled into browser code.
+
+## Test and build
+
+```bash
+(cd backend && npm ci && npm test && npm audit --omit=dev)
+(cd glasses-app && npm ci && npm test && npm run build && npm audit)
+```
+
+Package for Even Hub:
+
+```bash
+cd glasses-app
+npm run build
+npx evenhub pack app.json dist -o niar-assistant.ehpk --sdk-ver 0.0.16
+```
+
+For physical G2 glasses, run `npx evenhub qr --url http://<your-ip>:5173` and scan the QR code in the Even Hub companion app.
+
+## Privacy and security
+
+Audio is forwarded only to the configured STT endpoint. Transcripts are sent only to the configured LLM provider. The backend deliberately logs metadata, not prompt or response content. Production operators should use HTTPS, set an explicit `CORS_ORIGIN`, keep API keys server-side, and publish their own privacy policy.
+
+Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+- Validate audio capture, lifecycle, and rendering on physical G2 hardware.
+- Publish the first beta through Even Hub.
+- Add optional local/offline STT adapters.
+- Add tested provider adapters and accessibility-focused lens layouts.
+- Turn business-command stubs into opt-in integrations with explicit confirmation.
+
+## Contributing
+
+Bug reports, documentation improvements, provider adapters, tests, and hardware validation reports are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+[MIT](LICENSE) © Futurize IA contributors.
