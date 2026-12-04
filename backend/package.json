@@ -1,7 +1,7 @@
 {
   "name": "g2-agent-bridge",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "HTTP bridge between Even Realities G2 glasses app and the OpenClaw/NIAR agent",
   "scripts": {

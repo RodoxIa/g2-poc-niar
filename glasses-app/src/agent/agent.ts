@@ -1,8 +1,9 @@
 // Client for the g2-agent-bridge (NIAR/OpenClaw).
 // One call: send recognized text, get a short reply for the lens.
 
-// Public NIAR bridge (whitelisted in app.json). Overridable via VITE_AGENT_URL for local dev.
-const AGENT_URL = (import.meta.env.VITE_AGENT_URL as string) || 'https://eveng2.futurizeia.com'
+// Source builds default to the developer's local bridge. The packaged NIAR demo
+// injects its hosted URL through .env.production at build time.
+const AGENT_URL = (import.meta.env.VITE_AGENT_URL as string) || 'http://127.0.0.1:3050'
 
 // Network calls can hang on flaky BLE/phone tethering; cap them so the lens never freezes.
 const TIMEOUT_MS = 12000

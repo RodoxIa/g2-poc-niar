@@ -76,7 +76,12 @@ Backend variables:
 |---|---|---|
 | `LLM_PROVIDER` | `gemini`, `openai`, or `anthropic` | `gemini` |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Key for the selected provider | required |
-| `WHISPER_URL` | HTTP endpoint accepting raw PCM and returning `{ "text": "..." }` | STT disabled |
+| `WHISPER_URL` | URL of the configured transcription endpoint | STT disabled |
+| `WHISPER_MODE` | `raw`, `openai`, or `whisper-cpp` | `raw` |
+| `WHISPER_MODEL` | Model field sent in `openai` mode | `whisper-1` |
+| `WHISPER_LANGUAGE` | Optional language hint in `openai` mode | auto |
+| `WHISPER_API_KEY` | Optional bearer token for the STT endpoint | unset |
+| `WHISPER_SAMPLE_RATE` | G2 PCM sample rate used in the WAV header | `16000` |
 | `MAX_PROMPT_CHARS` | Maximum prompt length | `200` |
 | `RATE_LIMIT_PER_MIN` | Requests per minute per IP | `20` |
 | `TRUST_PROXY_HOPS` | Trusted reverse-proxy hops | `1` |
@@ -90,6 +95,27 @@ Glasses app variables:
 | `VITE_SIM_TEXT_MODE=1` | Enables text input when no microphone is available |
 
 Never put provider keys in `VITE_*` variables: those are bundled into browser code.
+
+### Local speech-to-text
+
+The bridge can now turn the G2's headerless PCM stream into a standards-compliant WAV file before sending it to a local transcription server. No audio conversion dependency is required in the bridge.
+
+For an OpenAI-compatible local server:
+
+```dotenv
+WHISPER_MODE=openai
+WHISPER_URL=http://127.0.0.1:8000/v1/audio/transcriptions
+WHISPER_MODEL=whisper-1
+```
+
+For the official [`whisper.cpp` HTTP server](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server):
+
+```dotenv
+WHISPER_MODE=whisper-cpp
+WHISPER_URL=http://127.0.0.1:8080/inference
+```
+
+Use `WHISPER_MODE=raw` to preserve the original custom contract: raw PCM in the request body and `{ "text": "..." }` in the response. Keep local STT services behind a firewall or private network; set `WHISPER_API_KEY` when the selected server supports bearer authentication.
 
 ## Test and build
 
@@ -112,13 +138,15 @@ For physical G2 glasses, run `npx evenhub qr --url http://<your-ip>:5173` and sc
 
 Audio is forwarded only to the configured STT endpoint. Transcripts are sent only to the configured LLM provider. The backend deliberately logs metadata, not prompt or response content. Production operators should use HTTPS, set an explicit `CORS_ORIGIN`, keep API keys server-side, and publish their own privacy policy.
 
+Source builds default to `http://127.0.0.1:3050`; they do not contact the hosted NIAR demo unless `VITE_AGENT_URL` is explicitly changed. The downloadable NIAR-branded `.ehpk` is a demo build configured for the Futurize IA bridge.
+
 Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
 - Validate audio capture, lifecycle, and rendering on physical G2 hardware.
 - Publish the first beta through Even Hub.
-- Add optional local/offline STT adapters.
+- Validate the local STT adapters against physical G2 microphone captures.
 - Add tested provider adapters and accessibility-focused lens layouts.
 - Turn business-command stubs into opt-in integrations with explicit confirmation.
 

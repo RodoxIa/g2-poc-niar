@@ -24,7 +24,7 @@ const COMMANDS = [
     name: 'leads',
     match: (t) => /\b(lead|leads|funil|pipeline|crm|negocia(ç|c)(ã|a)o)\b/i.test(t),
     run: async () => {
-      // TODO: consultar crm-niar-atendimento (Postgres) por leads em negociação.
+      // TODO: optional CRM integration (bring your own API credentials).
       return 'Leads do CRM ainda nao conectados nesta POC.';
     },
   },
@@ -32,7 +32,7 @@ const COMMANDS = [
     name: 'email',
     match: (t) => /\b(e-?mail|caixa de entrada|inbox|resumo de e-?mail)\b/i.test(t),
     run: async () => {
-      // TODO: Gmail OAuth (rodolfon@gmail.com) -> resumir últimos não lidos.
+      // TODO: optional email-provider integration (bring your own OAuth credentials).
       return 'Resumo de email ainda nao conectado nesta POC.';
     },
   },
@@ -40,7 +40,7 @@ const COMMANDS = [
     name: 'whatsapp',
     match: (t) => /\b(whats?app|manda mensagem|envia (pra|para))\b/i.test(t),
     run: async () => {
-      // TODO: enviar via Evolution/Meta WABA do stack FuturizeIA. Exige confirmação.
+      // TODO: optional messaging integration. Any send action must require confirmation.
       return 'Envio de WhatsApp ainda nao conectado nesta POC.';
     },
   },

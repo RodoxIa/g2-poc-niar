@@ -7,7 +7,8 @@ Thank you for improving voice interfaces for Even G2.
 - Reproduce and document behavior on physical G2 hardware.
 - Add tests for command routing, provider failures, or lens text shaping.
 - Improve setup instructions on Linux, macOS, or Windows.
-- Add a provider adapter without exposing credentials in the browser bundle.
+- Add or validate a provider adapter without exposing credentials in the browser bundle.
+- Test `openai` or `whisper-cpp` STT mode with a physical G2 microphone capture.
 - Improve accessibility and readability within the 576×288 display constraints.
 
 ## Workflow

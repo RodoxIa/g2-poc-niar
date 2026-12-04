@@ -5,6 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { route, COMMAND_NAMES } from './router.js';
+import { transcribePcm } from './stt.js';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 
@@ -100,18 +101,21 @@ export function createApp({ env = process.env, routeFn = route, fetchFn = fetch 
   app.post('/stt', async (req, res) => {
     const whisperUrl = env.WHISPER_URL;
     if (!whisperUrl) return res.status(501).json({ error: 'WHISPER_URL_not_configured' });
+    if (!req.body?.length) return res.status(400).json({ error: 'empty_audio' });
     try {
-      const response = await fetchFn(whisperUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'application/octet-stream' },
-        body: req.body,
+      const text = await transcribePcm(req.body, {
+        url: whisperUrl,
+        mode: env.WHISPER_MODE || 'raw',
+        model: env.WHISPER_MODEL || 'whisper-1',
+        language: env.WHISPER_LANGUAGE,
+        apiKey: env.WHISPER_API_KEY,
+        sampleRate: Number(env.WHISPER_SAMPLE_RATE || 16_000),
+        fetchFn,
       });
-      if (!response.ok) return res.status(502).json({ error: 'whisper_error' });
-      const data = await response.json();
-      return res.json({ text: data.text || '' });
+      return res.json({ text });
     } catch (error) {
       console.error('[stt] error:', error?.message || error);
-      return res.status(502).json({ error: 'whisper_unreachable' });
+      return res.status(502).json({ error: 'whisper_error' });
     }
   });
 

@@ -59,3 +59,13 @@ test('stt stays disabled until a Whisper endpoint is configured', async () => {
   const response = await fetch(`${base}/stt`, { method: 'POST', body: new Uint8Array([0, 1]) });
   assert.equal(response.status, 501);
 });
+
+test('stt rejects an empty audio body', async () => {
+  const base = await serve({ env: { WHISPER_URL: 'http://localhost:9100', TRUST_PROXY_HOPS: '0' } });
+  const response = await fetch(`${base}/stt`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: Buffer.alloc(0),
+  });
+  assert.equal(response.status, 400);
+});
